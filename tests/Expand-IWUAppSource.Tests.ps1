@@ -29,6 +29,8 @@ Describe 'Expand-IWUAppSource' {
             $sourceFolder = Join-Path $tempDir 'AppSource'
             $packagePath = Join-Path $tempDir 'test.intunewin'
             $extractFolder = Join-Path $tempDir 'extracted'
+            $packagePath | Out-Null
+            $extractFolder | Out-Null
 
             New-Item -ItemType Directory -Path $sourceFolder -Force | Out-Null
             Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline

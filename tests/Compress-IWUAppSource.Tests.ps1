@@ -17,7 +17,8 @@ Describe 'Compress-IWUAppSource' {
             $tempDir = New-TemporaryDirectory
             $sourceFolder = Join-Path $tempDir 'AppSource'
             $outputPath = Join-Path $tempDir 'output.intunewin'
-            
+            $outputPath | Out-Null
+
             # Create realistic app source structure
             New-Item -ItemType Directory -Path $sourceFolder -Force | Out-Null
             Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline
@@ -89,7 +90,8 @@ Describe 'Compress-IWUAppSource' {
             $sourceFolder = Join-Path $tempDir 'AppSource'
             $outputPath = Join-Path $tempDir 'output.intunewin'
             $extractDir = Join-Path $tempDir 'extracted'
-            
+            $outputPath | Out-Null
+
             New-Item -ItemType Directory -Path $sourceFolder, $extractDir -Force | Out-Null
             Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline
             Set-Content -Path (Join-Path $sourceFolder 'data.txt') -Value 'test data for encryption'
@@ -146,7 +148,8 @@ Describe 'Compress-IWUAppSource' {
             $tempDir = New-TemporaryDirectory
             $sourceFolder = Join-Path $tempDir 'AppSource'
             $outputPath = Join-Path $tempDir 'output.intunewin'
-            
+            $outputPath | Out-Null
+
             New-Item -ItemType Directory -Path $sourceFolder -Force | Out-Null
             Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline
         }
@@ -182,7 +185,8 @@ Describe 'Compress-IWUAppSource' {
             $tempDir = New-TemporaryDirectory
             $sourceFolder = Join-Path $tempDir 'AppSource'
             $outputPath = Join-Path $tempDir 'output.intunewin'
-            
+            $outputPath | Out-Null
+
             New-Item -ItemType Directory -Path $sourceFolder -Force | Out-Null
             Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline
             Set-Content -Path (Join-Path $sourceFolder 'file1.dll') -Value 'DLL data'

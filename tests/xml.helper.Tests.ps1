@@ -29,6 +29,7 @@ Describe 'New-xml_DetectionXml' {
                 FileDigest             = [Convert]::ToBase64String([byte[]]@(1..32))
                 DestinationFolder      = $outputPath
             }
+            $params | Out-Null
         }
 
         AfterEach {
@@ -149,6 +150,7 @@ Describe 'New-xml_DetectionXml' {
     Context 'Parameter validation - Name' {
         BeforeEach {
             $outputPath = [System.IO.Path]::GetTempPath()
+            $outputPath | Out-Null
         }
 
         AfterEach {
@@ -202,6 +204,7 @@ Describe 'New-xml_DetectionXml' {
                 FileDigest             = 'digest'
                 DestinationFolder      = $outputPath
             }
+            $validParams | Out-Null
         }
 
         AfterEach {
@@ -276,6 +279,7 @@ Describe 'New-xml_DetectionXml' {
                 FileDigest             = [Convert]::ToBase64String([byte[]]@(1..32))
                 DestinationFolder      = $outputPath
             }
+            $baseParams | Out-Null
         }
 
         AfterEach {
