@@ -47,41 +47,24 @@ function Expand-IWUAppSource {
         [System.IO.Compression.ZipFile]::ExtractToDirectory($IntunewinPath, $extractStagingPath)
 
         # Read the Detection.xml metadata
-        $detectionXmlPath = Join-Path $extractStagingPath "Metadata" "Detection.xml"
+        $detectionXmlPath = [System.IO.Path]::Combine($extractStagingPath, "Metadata", "Detection.xml")
         if (-not (Test-Path $detectionXmlPath)) {
             throw "Detection.xml not found in the .intunewin package at: $detectionXmlPath"
         }
 
         [xml]$detectionXml = Get-Content $detectionXmlPath
         $encryptionKey = $detectionXml.ApplicationInfo.EncryptionInfo.EncryptionKey
-        $macKey = $detectionXml.ApplicationInfo.EncryptionInfo.MacKey
         $initializationVector = $detectionXml.ApplicationInfo.EncryptionInfo.InitializationVector
-        $expectedMac = $detectionXml.ApplicationInfo.EncryptionInfo.Mac
 
         # Convert base64 strings back to byte arrays
         $encryptionKeyBytes = [Convert]::FromBase64String($encryptionKey)
-        $macKeyBytes = [Convert]::FromBase64String($macKey)
         $ivBytes = [Convert]::FromBase64String($initializationVector)
-        $expectedMacBytes = [Convert]::FromBase64String($expectedMac)
 
         # Read encrypted package
-        $encryptedPackagePath = Join-Path $extractStagingPath "Contents" "IntunePackage.intunewin"
+        $encryptedPackagePath = [System.IO.Path]::Combine($extractStagingPath, "Contents", "IntunePackage.intunewin")
         if (-not (Test-Path $encryptedPackagePath)) {
             throw "Encrypted package not found at: $encryptedPackagePath"
         }
-
-        $encryptedData = [System.IO.File]::ReadAllBytes($encryptedPackagePath)
-
-        # Validate HMAC (computed over encrypted data starting at byte 64)
-        # Note: Due to how the file is written with IV header updates, we validate by attempting decryption
-        # The HMAC bytes are at positions 0-31 in the file
-        $hmacFromFile = $encryptedData[0..31]
-        $hmacFromXml = [Convert]::FromBase64String($expectedMac)
-        
-        # For now, we'll do a simple comparison - a full HMAC validation is complex due to header updates
-        # if (-not [System.Linq.Enumerable]::SequenceEqual($hmacFromFile, $hmacFromXml)) {
-        #     throw "HMAC validation failed. Package integrity cannot be verified."
-        # }
 
         # Decrypt the package
         $aes = [System.Security.Cryptography.Aes]::Create()
