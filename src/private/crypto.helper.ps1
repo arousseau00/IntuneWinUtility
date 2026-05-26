@@ -175,7 +175,7 @@ function Protect-crypto_ZipPackage {
         [byte[]]$HmacKey,
 
         [Parameter(Mandatory = $true)]
-        [ValidateScript({ (Test-Path $_ -PathType 'Leaf' -IsValid) -and ($_ -match '\.zip$') })]
+        [ValidateScript({ ($_ -match '\.intunewin$') })]
         [string]$OutputPath
     )
 
@@ -186,32 +186,54 @@ function Protect-crypto_ZipPackage {
     }
 
     process {
-        $outStream = [System.IO.File]::Create($OutputPath)
-        $outStream.Seek(64, [System.IO.SeekOrigin]::Begin)
-
-        $encryptor = $AesObject.CreateEncryptor()
-        $cryptoStream = [CryptoStream]::new($outStream, $encryptor, [CryptoStreamMode]::Write)
-
-        $inStream = [System.IO.File]::OpenRead($ZipPath)
-        $inStream.CopyTo($cryptoStream)
-
-        [System.Buffer]::BlockCopy($AesObject.IV, 0, [byte[]]::new(32), 0, 16)
-        $fileData = [System.IO.File]::ReadAllBytes($OutputPath)
-        [System.Buffer]::BlockCopy([byte[]]::new(32), 0, $fileData, 32, 32)
-        $computedMac = [HMACSHA256]::new($hmacKey).ComputeHash($fileData, 32, $fileData.Length - 32)
-        [System.Buffer]::BlockCopy($computedMac, 0, $fileData, 0, 32)
-        [System.IO.File]::WriteAllBytes($OutputPath, $fileData)
-
-        return $computedMac
+        $inStream = $null
+        $outStream = $null
+        $cryptoStream = $null
+        
+        try {
+            # Create output file with 64-byte header (32 bytes for HMAC, 32 bytes for IV)
+            $outStream = [System.IO.File]::Create($OutputPath)
+            $outStream.Seek(64, [System.IO.SeekOrigin]::Begin)
+            
+            # Create encryptor and crypto stream
+            $encryptor = $AesObject.CreateEncryptor()
+            $cryptoStream = [CryptoStream]::new($outStream, $encryptor, [CryptoStreamMode]::Write)
+            
+            # Encrypt and copy zip file to output
+            $inStream = [System.IO.File]::OpenRead($ZipPath)
+            $inStream.CopyTo($cryptoStream)
+            $cryptoStream.FlushFinalBlock()
+            
+            # Close streams to finalize encryption
+            $cryptoStream.Close()
+            $inStream.Close()
+            $outStream.Close()
+            
+            # Read the encrypted file data
+            $fileData = [System.IO.File]::ReadAllBytes($OutputPath)
+            
+            # Copy IV to header (bytes 32-47)
+            [System.Buffer]::BlockCopy($AesObject.IV, 0, $fileData, 32, 16)
+            
+            # Compute HMAC over encrypted data (starting at byte 64)
+            $computedMac = [HMACSHA256]::new($HmacKey).ComputeHash($fileData, 64, $fileData.Length - 64)
+            
+            # Copy HMAC to header (bytes 0-31)
+            [System.Buffer]::BlockCopy($computedMac, 0, $fileData, 0, 32)
+            
+            # Write updated file with HMAC and IV headers
+            [System.IO.File]::WriteAllBytes($OutputPath, $fileData)
+            
+            return $computedMac
+        }
+        finally {
+            if ($cryptoStream) { $cryptoStream.Dispose() }
+            if ($inStream) { $inStream.Dispose() }
+            if ($outStream) { $outStream.Dispose() }
+        }
     }
 
     end {
         Write-Debug -Message 'Exiting Protect-crypto_ZipPackage function'
-    }
-
-    clean {
-        $inStream.Close()
-        $cryptoStream.Close()
-        $outStream.Close()
     }
 }

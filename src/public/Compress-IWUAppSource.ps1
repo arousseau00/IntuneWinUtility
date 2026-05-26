@@ -33,7 +33,6 @@ function Compress-IWUAppSource {
     )
 
     begin {
-        # Setup temporary workspace
         $tempRoot = Join-Path $env:TEMP ([Guid]::NewGuid().ToString())
         $stagingPath = Join-Path $tempRoot "IntuneWinPackage"
         $contentsPath = Join-Path $stagingPath "Contents"
@@ -45,10 +44,8 @@ function Compress-IWUAppSource {
         $innerZipPath = Join-Path $tempRoot "IntunePackage.zip"
         $encryptedPackagePath = Join-Path $contentsPath "IntunePackage.intunewin"
 
-        # Compressing source folder...
         [System.IO.Compression.ZipFile]::CreateFromDirectory($SourceFolder, $innerZipPath)
 
-        # Get file metadata
         $unencryptedFileInfo = Get-Item -Path $innerZipPath
         $unencryptedSize = $unencryptedFileInfo.Length
 
@@ -72,7 +69,7 @@ function Compress-IWUAppSource {
             InitializationVector   = [Convert]::ToBase64String($aes.IV)
             Mac                    = [Convert]::ToBase64String($computedMac)
             FileDigest             = Get-crypto_FileDigest -FilePath $innerZipPath
-            OutputFilePath         = Join-Path $metadataPath "Detection.xml"
+            DestinationFolder      = $metadataPath
         }
         New-xml_DetectionXml @paramNewDetectionXml
 
