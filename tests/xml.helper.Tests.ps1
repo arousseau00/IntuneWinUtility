@@ -1,10 +1,10 @@
 BeforeAll {
     $modulePath = Join-Path $PSScriptRoot '..\src'
     Import-Module (Join-Path $modulePath 'IntuneWinUtility.psm1') -Force
-    
+
     # Dot-source private functions for testing
     . (Join-Path $modulePath 'private\xml.helper.ps1')
-    
+
     function New-TemporaryDirectory {
         $temp = [System.IO.Path]::GetTempPath()
         $name = [System.IO.Path]::GetRandomFileName()
@@ -37,33 +37,33 @@ Describe 'New-xml_DetectionXml' {
 
         It 'Should create XML file at specified path' {
             New-xml_DetectionXml @params
-            
+
             Test-Path "$outputPath\Detection.xml" | Should -Be $true
         }
 
         It 'Should create valid XML document' {
             New-xml_DetectionXml @params
-            
+
             { [xml](Get-Content "$outputPath\Detection.xml") } | Should -Not -Throw
         }
 
         It 'Should have correct root element' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.DocumentElement.Name | Should -Be $params.Name
         }
 
         It 'Should contain XML declaration' {
             New-xml_DetectionXml @params
-            
+
             $content = Get-Content "$outputPath\Detection.xml" -Raw
             $content | Should -Match '^\s*<\?xml\s+version="1\.0"'
         }
 
         It 'Should have correct schema namespaces' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
 
             $xml.ApplicationInfo.Attributes.Name | Should -Contain 'xmlns:xsi'
@@ -74,35 +74,35 @@ Describe 'New-xml_DetectionXml' {
 
         It 'Should have correct tool version' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.GetAttribute('ToolVersion') | Should -Be '1.8.4.0'
         }
 
         It 'Should populate Name element' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.Name | Should -Be 'MyApplication'
         }
 
         It 'Should populate SetupFile element' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.SetupFile | Should -Be 'setup.exe'
         }
 
         It 'Should populate UnencryptedContentSize element' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.UnencryptedContentSize | Should -Be '1234567'
         }
 
         It 'Should populate encryption info elements' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.EncryptionInfo.EncryptionKey | Should -Not -BeNullOrEmpty
             $xml.ApplicationInfo.EncryptionInfo.MacKey | Should -Not -BeNullOrEmpty
@@ -112,28 +112,28 @@ Describe 'New-xml_DetectionXml' {
 
         It 'Should have ProfileIdentifier as ProfileVersion1' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.EncryptionInfo.ProfileIdentifier | Should -Be 'ProfileVersion1'
         }
 
         It 'Should populate FileDigest element' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.EncryptionInfo.FileDigest | Should -Not -BeNullOrEmpty
         }
 
         It 'Should set FileDigestAlgorithm to SHA256' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.EncryptionInfo.FileDigestAlgorithm | Should -Be 'SHA256'
         }
 
         It 'Should preserve all parameter values in XML' {
             New-xml_DetectionXml @params
-            
+
             [xml]$xml = Get-Content "$outputPath\Detection.xml"
             $xml.ApplicationInfo.Name | Should -Be $params.Name
             $xml.ApplicationInfo.SetupFile | Should -Be $params.SetupFile
@@ -167,7 +167,7 @@ Describe 'New-xml_DetectionXml' {
                 FileDigest             = [Convert]::ToBase64String([byte[]]@(1..32))
                 DestinationFolder      = $outputPath
             }
-            
+
             { New-xml_DetectionXml @params } | Should -Not -Throw
         }
 
@@ -183,7 +183,7 @@ Describe 'New-xml_DetectionXml' {
                 FileDigest             = [Convert]::ToBase64String([byte[]]@(1..32))
                 DestinationFolder      = $outputPath
             }
-            
+
             { New-xml_DetectionXml @params } | Should -Throw
         }
     }

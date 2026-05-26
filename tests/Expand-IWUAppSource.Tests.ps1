@@ -43,7 +43,7 @@ Describe 'Expand-IWUAppSource' {
         It 'Should extract compressed package without errors' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $packagePath
             Expand-IWUAppSource -IntunewinPath $packagePath -DestinationFolder $extractFolder
-            
+
             Test-Path $extractFolder | Should -Be $true
         }
 

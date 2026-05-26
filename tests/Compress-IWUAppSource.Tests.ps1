@@ -1,7 +1,7 @@
 BeforeAll {
     $modulePath = Join-Path $PSScriptRoot '..\src'
     Import-Module (Join-Path $modulePath 'IntuneWinUtility.psm1') -Force
-    
+
     function New-TemporaryDirectory {
         $temp = [System.IO.Path]::GetTempPath()
         $name = [System.IO.Path]::GetRandomFileName()
@@ -31,43 +31,41 @@ Describe 'Compress-IWUAppSource' {
 
         It 'Should create .intunewin package file' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             Test-Path $outputPath | Should -Be $true
         }
 
         It 'Should create non-empty output file' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             (Get-Item $outputPath).Length | Should -BeGreaterThan 0
         }
 
         It 'Should create valid zip file as .intunewin' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             # Try to read as zip - intunewin is zip format
             { [System.IO.Compression.ZipFile]::OpenRead($outputPath) } | Should -Not -Throw
         }
 
         It 'Should include Contents folder in package' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             $zip = [System.IO.Compression.ZipFile]::OpenRead($outputPath)
             try {
                 $zip.Entries | Where-Object { $_.Name -eq 'IntunePackage.intunewin' } | Should -Not -BeNullOrEmpty
-            }
-            finally {
+            } finally {
                 $zip.Dispose()
             }
         }
 
         It 'Should include Detection.xml in Metadata folder' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             $zip = [System.IO.Compression.ZipFile]::OpenRead($outputPath)
             try {
                 $zip.Entries | Where-Object { $_.Name -eq 'Detection.xml' } | Should -Not -BeNullOrEmpty
-            }
-            finally {
+            } finally {
                 $zip.Dispose()
             }
         }
@@ -75,12 +73,12 @@ Describe 'Compress-IWUAppSource' {
         It 'Should clean up temporary files after compression' {
             $tempRoot = $env:TEMP
             $tempFilesBefore = (Get-ChildItem $tempRoot -Filter 'IntuneWinPackage' -ErrorAction SilentlyContinue).Count
-            
+
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             Start-Sleep -Milliseconds 100 # Give file system time to cleanup
             $tempFilesAfter = (Get-ChildItem $tempRoot -Filter 'IntuneWinPackage' -ErrorAction SilentlyContinue).Count
-            
+
             $tempFilesAfter | Should -BeLessOrEqual $tempFilesBefore
         }
     }
@@ -103,29 +101,29 @@ Describe 'Compress-IWUAppSource' {
 
         It 'Should create Detection.xml with correct application name' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             # Extract and parse Detection.xml
             [System.IO.Compression.ZipFile]::ExtractToDirectory($outputPath, $extractDir, $true)
             [xml]$detection = Get-Content (Join-Path $extractDir 'Metadata\Detection.xml')
-            
+
             $detection.ApplicationInfo.Name | Should -Be 'AppSource'
         }
 
         It 'Should create Detection.xml with correct setup file' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             [System.IO.Compression.ZipFile]::ExtractToDirectory($outputPath, $extractDir, $true)
             [xml]$detection = Get-Content (Join-Path $extractDir 'Metadata\Detection.xml')
-            
+
             $detection.ApplicationInfo.SetupFile | Should -Be 'setup.exe'
         }
 
         It 'Should populate encryption metadata in Detection.xml' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             [System.IO.Compression.ZipFile]::ExtractToDirectory($outputPath, $extractDir, $true)
             [xml]$detection = Get-Content (Join-Path $extractDir 'Metadata\Detection.xml')
-            
+
             $detection.ApplicationInfo.EncryptionInfo.EncryptionKey | Should -Not -BeNullOrEmpty
             $detection.ApplicationInfo.EncryptionInfo.MacKey | Should -Not -BeNullOrEmpty
             $detection.ApplicationInfo.EncryptionInfo.InitializationVector | Should -Not -BeNullOrEmpty
@@ -134,10 +132,10 @@ Describe 'Compress-IWUAppSource' {
 
         It 'Should include correct content size in Detection.xml' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             [System.IO.Compression.ZipFile]::ExtractToDirectory($outputPath, $extractDir, $true)
             [xml]$detection = Get-Content (Join-Path $extractDir 'Metadata\Detection.xml')
-            
+
             $contentSize = [long]$detection.ApplicationInfo.UnencryptedContentSize
             $contentSize | Should -BeGreaterThan 0
         }
@@ -198,11 +196,11 @@ Describe 'Compress-IWUAppSource' {
 
         It 'Should include all files from source folder' {
             Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-            
+
             $extractDir = Join-Path $tempDir 'extracted'
             New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
             [System.IO.Compression.ZipFile]::ExtractToDirectory($outputPath, $extractDir, $true)
-            
+
             # The actual app files are encrypted in IntunePackage.intunewin, but we can verify structure
             Test-Path (Join-Path $extractDir 'Metadata\Detection.xml') | Should -Be $true
             Test-Path (Join-Path $extractDir 'Contents\IntunePackage.intunewin') | Should -Be $true
@@ -214,16 +212,15 @@ Describe 'Compress-IWUAppSource' {
             $tempDir = New-TemporaryDirectory
             $sourceFolder = Join-Path $tempDir 'App Source Folder'
             $outputPath = Join-Path $tempDir 'output.intunewin'
-            
+
             try {
                 New-Item -ItemType Directory -Path $sourceFolder -Force | Out-Null
                 Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline
-                
+
                 Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-                
+
                 Test-Path $outputPath | Should -Be $true
-            }
-            finally {
+            } finally {
                 Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue
             }
         }
@@ -232,16 +229,15 @@ Describe 'Compress-IWUAppSource' {
             $tempDir = New-TemporaryDirectory
             $sourceFolder = Join-Path $tempDir 'App_Folder-123'
             $outputPath = Join-Path $tempDir 'output.intunewin'
-            
+
             try {
                 New-Item -ItemType Directory -Path $sourceFolder -Force | Out-Null
                 Set-Content -Path (Join-Path $sourceFolder 'setup.exe') -Value 'MZ' -NoNewline
-                
+
                 Compress-IWUAppSource -SourceFolder $sourceFolder -SetupFile 'setup.exe' -OutputPath $outputPath
-                
+
                 Test-Path $outputPath | Should -Be $true
-            }
-            finally {
+            } finally {
                 Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue
             }
         }

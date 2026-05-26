@@ -103,8 +103,7 @@ function Expand-IWUAppSource {
 
             $inStream.CopyTo($cryptoStream)
             $cryptoStream.FlushFinalBlock()
-        }
-        finally {
+        } finally {
             if ($cryptoStream) { $cryptoStream.Dispose() }
             if ($outStream) { $outStream.Dispose() }
             if ($inStream) { $inStream.Dispose() }
